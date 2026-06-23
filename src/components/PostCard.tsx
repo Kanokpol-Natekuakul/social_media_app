@@ -503,7 +503,7 @@ export default function PostCard({ post, currentUserId }: PostCardProps) {
         <div
           style={{
             position: "fixed",
-            bottom: "24px",
+            bottom: "var(--floating-bottom)",
             right: "24px",
             background: "var(--accent-gradient)",
             border: "1px solid rgba(255,255,255,0.15)",

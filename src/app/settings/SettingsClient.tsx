@@ -1123,7 +1123,7 @@ export default function SettingsClient({ user }: SettingsClientProps) {
         <div 
           style={{
             position: "fixed",
-            bottom: "24px",
+            bottom: "var(--floating-bottom)",
             left: "50%",
             transform: "translateX(-50%)",
             width: "90%",
@@ -1171,7 +1171,7 @@ export default function SettingsClient({ user }: SettingsClientProps) {
         <div 
           style={{
             position: "fixed",
-            bottom: "24px",
+            bottom: "var(--floating-bottom)",
             left: "50%",
             transform: "translateX(-50%)",
             backgroundColor: "rgba(16, 185, 129, 0.95)",

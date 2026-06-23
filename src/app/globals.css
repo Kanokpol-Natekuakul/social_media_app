@@ -29,7 +29,11 @@
   
   --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   --transition-bounce: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  
+  /* Floating elements position on screen (adapts on mobile to prevent blocking by bottom-nav) */
+  --floating-bottom: 24px;
 }
+
 
 /* Reset & Base Styles */
 * {
@@ -1291,5 +1295,22 @@ body::after {
 .chat-message-item {
   animation: messageSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* Responsive adjustments for floatings and private chat thread page */
+@media (max-width: 640px) {
+  :root {
+    --floating-bottom: 84px; /* 64px mobile-nav + 20px space */
+  }
+
+  /* Specific layout adjustment for chat thread page when mobile nav is hidden */
+  .messages-layout.thread-layout {
+    padding: 16px 12px 16px 12px !important;
+  }
+  
+  .messages-layout.thread-layout .messages-main {
+    height: calc(100vh - 32px) !important;
+  }
+}
+
 
 

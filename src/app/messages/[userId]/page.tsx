@@ -122,7 +122,7 @@ export default async function MessageDetailPage({ params }: MessageDetailPagePro
   };
 
   return (
-    <div className="layout-container messages-layout">
+    <div className="layout-container messages-layout thread-layout">
       <Sidebar
         currentUsername={currentUser.username}
         currentDisplayName={currentUser.profile?.displayName}
@@ -130,6 +130,7 @@ export default async function MessageDetailPage({ params }: MessageDetailPagePro
         activePath="/messages"
         unreadNotificationsCount={unreadCount}
         unreadMessagesCount={unreadDMsCount}
+        hideMobileNav={true}
       />
 
       <main className="messages-main thread-only">

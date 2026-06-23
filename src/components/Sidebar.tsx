@@ -13,6 +13,7 @@ interface SidebarProps {
   activePath?: string;
   unreadNotificationsCount?: number;
   unreadMessagesCount?: number;
+  hideMobileNav?: boolean;
 }
 
 export default function Sidebar({
@@ -22,6 +23,7 @@ export default function Sidebar({
   activePath = "/",
   unreadNotificationsCount = 0,
   unreadMessagesCount = 0,
+  hideMobileNav = false,
 }: SidebarProps) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -118,52 +120,54 @@ export default function Sidebar({
     </aside>
 
     {/* Bottom Mobile Navigation */}
-    <nav className="mobile-nav">
-      <Link href="/" className={`mobile-nav-link ${activePath === "/" ? "active" : ""}`}>
-        <Home size={20} />
-        <span>หน้าแรก</span>
-      </Link>
-      <Link href="/explore" className={`mobile-nav-link ${activePath === "/explore" ? "active" : ""}`}>
-        <Compass size={20} />
-        <span>สำรวจ</span>
-      </Link>
-      {currentUsername ? (
-        <>
-          <Link href="/notifications" className={`mobile-nav-link ${activePath === "/notifications" ? "active" : ""}`} style={{ position: "relative" }}>
-            <Bell size={20} />
-            <span>แจ้งเตือน</span>
-            {unreadNotificationsCount > 0 && (
-              <span className="nav-link-badge" style={{ position: "absolute", top: "-4px", right: "8px", width: "16px", height: "16px", fontSize: "0.65rem", margin: 0 }}>
-                {unreadNotificationsCount}
-              </span>
-            )}
-          </Link>
-          <Link href="/messages" className={`mobile-nav-link ${activePath.startsWith("/messages") ? "active" : ""}`} style={{ position: "relative" }}>
-            <MessageSquare size={20} />
-            <span>ข้อความ</span>
-            {unreadMessagesCount > 0 && (
-              <span className="nav-link-badge" style={{ position: "absolute", top: "-4px", right: "8px", width: "16px", height: "16px", fontSize: "0.65rem", margin: 0 }}>
-                {unreadMessagesCount}
-              </span>
-            )}
-          </Link>
-          <button 
-            type="button" 
-            onClick={() => setIsOpen(true)} 
-            className={`mobile-nav-link ${isOpen || activePath === "/settings" || activePath === "/bookmarks" || activePath.startsWith("/profile") ? "active" : ""}`}
-            style={{ background: "none", border: "none", cursor: "pointer", outline: "none" }}
-          >
-            <Menu size={20} />
-            <span>เมนู</span>
-          </button>
-        </>
-      ) : (
-        <Link href="/login" className="mobile-nav-link">
-          <User size={20} />
-          <span>เข้าสู่ระบบ</span>
+    {!hideMobileNav && (
+      <nav className="mobile-nav">
+        <Link href="/" className={`mobile-nav-link ${activePath === "/" ? "active" : ""}`}>
+          <Home size={20} />
+          <span>หน้าแรก</span>
         </Link>
-      )}
-    </nav>
+        <Link href="/explore" className={`mobile-nav-link ${activePath === "/explore" ? "active" : ""}`}>
+          <Compass size={20} />
+          <span>สำรวจ</span>
+        </Link>
+        {currentUsername ? (
+          <>
+            <Link href="/notifications" className={`mobile-nav-link ${activePath === "/notifications" ? "active" : ""}`} style={{ position: "relative" }}>
+              <Bell size={20} />
+              <span>แจ้งเตือน</span>
+              {unreadNotificationsCount > 0 && (
+                <span className="nav-link-badge" style={{ position: "absolute", top: "-4px", right: "8px", width: "16px", height: "16px", fontSize: "0.65rem", margin: 0 }}>
+                  {unreadNotificationsCount}
+                </span>
+              )}
+            </Link>
+            <Link href="/messages" className={`mobile-nav-link ${activePath.startsWith("/messages") ? "active" : ""}`} style={{ position: "relative" }}>
+              <MessageSquare size={20} />
+              <span>ข้อความ</span>
+              {unreadMessagesCount > 0 && (
+                <span className="nav-link-badge" style={{ position: "absolute", top: "-4px", right: "8px", width: "16px", height: "16px", fontSize: "0.65rem", margin: 0 }}>
+                  {unreadMessagesCount}
+                </span>
+              )}
+            </Link>
+            <button 
+              type="button" 
+              onClick={() => setIsOpen(true)} 
+              className={`mobile-nav-link ${isOpen || activePath === "/settings" || activePath === "/bookmarks" || activePath.startsWith("/profile") ? "active" : ""}`}
+              style={{ background: "none", border: "none", cursor: "pointer", outline: "none" }}
+            >
+              <Menu size={20} />
+              <span>เมนู</span>
+            </button>
+          </>
+        ) : (
+          <Link href="/login" className="mobile-nav-link">
+            <User size={20} />
+            <span>เข้าสู่ระบบ</span>
+          </Link>
+        )}
+      </nav>
+    )}
 
     {/* Mobile Drawer Overlay */}
     {isOpen && (
