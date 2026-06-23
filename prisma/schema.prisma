@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id           String     @id @default(uuid())
+  username     String     @unique
+  email        String     @unique
+  passwordHash String
+  createdAt    DateTime   @default(now())
+  profile      Profile?
+  posts        Post[]
+  comments     Comment[]
+  reactions    Reaction[]
+  
+  // Follow relationships
+  following    Follow[]   @relation("Following")
+  followers    Follow[]   @relation("Followers")
+  
+  // Auth Session
+  sessions     Session[]
+
+  // Notifications
+  notificationsReceived Notification[] @relation("Receiver")
+  notificationsSent     Notification[] @relation("Notifier")
+
+  // Messages
+  messagesSent     Message[] @relation("SentMessages")
+  messagesReceived Message[] @relation("ReceivedMessages")
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Profile {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName String
+  bio         String
+  avatarUrl   String
+  coverUrl    String?
+  updatedAt   DateTime @updatedAt
+}
+
+model Follow {
+  followerId String
+  followeeId String
+  createdAt  DateTime @default(now())
+
+  follower   User     @relation("Following", fields: [followerId], references: [id], onDelete: Cascade)
+  followee   User     @relation("Followers", fields: [followeeId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followeeId])
+}
+
+model Post {
+  id            String         @id @default(uuid())
+  authorId      String
+  author        User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  content       String
+  imageUrl      String?
+  createdAt     DateTime       @default(now())
+  comments      Comment[]
+  reactions     Reaction[]
+  hashtags      PostHashtag[]
+  notifications Notification[]
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model Reaction {
+  id        String   @id @default(uuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   // e.g., "LIKE"
+  createdAt DateTime @default(now())
+
+  @@unique([postId, userId, type])
+}
+
+model Hashtag {
+  name      String        @id
+  posts     PostHashtag[]
+  createdAt DateTime      @default(now())
+}
+
+model PostHashtag {
+  postId      String
+  hashtagName String
+  post        Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  hashtag     Hashtag @relation(fields: [hashtagName], references: [name], onDelete: Cascade)
+
+  @@id([postId, hashtagName])
+}
+
+model Notification {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation("Receiver", fields: [userId], references: [id], onDelete: Cascade)
+  notifierId String
+  notifier   User     @relation("Notifier", fields: [notifierId], references: [id], onDelete: Cascade)
+  type       String   // "LIKE" | "COMMENT" | "FOLLOW"
+  postId     String?
+  post       Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  read       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model Message {
+  id         String   @id @default(uuid())
+  senderId   String
+  sender     User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId String
+  receiver   User     @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  content    String
+  read       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+

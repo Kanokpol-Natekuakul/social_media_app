@@ -39,3 +39,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/src/generated/prisma
+
+# SQLite Local Database
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Local agent & Gemini IDE configurations
+.gemini/
+.agents/

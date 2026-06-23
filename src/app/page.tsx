@@ -1,65 +1,105 @@
-import Image from "next/image";
+import { getCurrentUser, getUnreadNotificationsCount, getUnreadMessagesCount } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { redirect } from "next/navigation";
+import Sidebar from "@/components/Sidebar";
+import CreatePost from "@/components/CreatePost";
+import PostCard from "@/components/PostCard";
+import RightSidebar from "@/components/RightSidebar";
+import { getTrendingHashtags } from "@/lib/trends";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const currentUser = await getCurrentUser();
+
+  if (!currentUser) {
+    redirect("/login");
+  }
+
+  // Get followed user IDs
+  const following = await db.follow.findMany({
+    where: { followerId: currentUser.id },
+    select: { followeeId: true },
+  });
+  
+  const followedIds = following.map((f) => f.followeeId);
+  const feedUserIds = [currentUser.id, ...followedIds];
+
+  // Get feed posts
+  const posts = await db.post.findMany({
+    where: { authorId: { in: feedUserIds } },
+    include: {
+      author: {
+        include: {
+          profile: true,
+        },
+      },
+      reactions: {
+        select: {
+          userId: true,
+        },
+      },
+      _count: {
+        select: {
+          reactions: true,
+          comments: true,
+        },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  // Get suggestions (users not followed yet and not current user)
+  const suggestions = await db.user.findMany({
+    where: {
+      id: {
+        not: currentUser.id,
+        notIn: followedIds,
+      },
+    },
+    include: {
+      profile: true,
+    },
+    take: 5,
+  });
+
+  const trends = await getTrendingHashtags();
+  const unreadCount = await getUnreadNotificationsCount(currentUser.id);
+  const unreadDMsCount = await getUnreadMessagesCount(currentUser.id);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+    <div className="layout-container">
+      <Sidebar
+        currentUsername={currentUser.username}
+        currentDisplayName={currentUser.profile?.displayName}
+        currentAvatarUrl={currentUser.profile?.avatarUrl}
+        activePath="/"
+        unreadNotificationsCount={unreadCount}
+        unreadMessagesCount={unreadDMsCount}
+      />
+
+      <main className="main-feed">
+        <header className="feed-header glass-card" style={{ borderRadius: "var(--radius-md) var(--radius-md) 0 0", borderBottom: "none" }}>
+          <h2>หน้าแรก</h2>
+        </header>
+
+        <CreatePost avatarUrl={currentUser.profile?.avatarUrl || ""} />
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+          {posts.length === 0 ? (
+            <div className="glass-card" style={{ padding: "40px", textAlign: "center", color: "var(--text-muted)" }}>
+              <p style={{ fontSize: "1.1rem", marginBottom: "8px" }}>จักรวาลของคุณยังคงเงียบสงบ</p>
+              <p style={{ fontSize: "0.9rem" }}>ลองติดตามผู้ใช้อื่น หรือสร้างโพสต์แรกของคุณเลย!</p>
+            </div>
+          ) : (
+            posts.map((post) => (
+              <PostCard key={post.id} post={post} currentUserId={currentUser.id} />
+            ))
+          )}
         </div>
       </main>
+
+      <RightSidebar suggestions={suggestions} followingIds={followedIds} trends={trends} />
     </div>
   );
 }
