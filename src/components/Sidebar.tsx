@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Home, User, LogOut, Compass, Bell, Search, MessageSquare, Bookmark, Settings, Menu, X } from "lucide-react";
 import { logoutUser } from "@/app/actions";
 
@@ -97,7 +98,7 @@ export default function Sidebar({
       {currentUsername && (
         <div className="user-profile-badge glass-card">
           {currentAvatarUrl && (
-            <img src={currentAvatarUrl} alt="Avatar" className="avatar avatar-sm user-profile-avatar" />
+            <Image src={currentAvatarUrl} alt="Avatar" className="avatar avatar-sm user-profile-avatar" width={36} height={36} unoptimized />
           )}
           <div className="user-profile-details" style={{ display: "flex", flexDirection: "column", gap: "2px", flex: 1, overflow: "hidden" }}>
             <span style={{ fontWeight: 600, fontSize: "0.95rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -183,7 +184,7 @@ export default function Sidebar({
           
           <div className="mobile-drawer-user-info">
             {currentAvatarUrl && (
-              <img src={currentAvatarUrl} alt="Avatar" className="avatar avatar-md" style={{ border: "2px solid var(--border-color)" }} />
+              <Image src={currentAvatarUrl} alt="Avatar" className="avatar avatar-md" style={{ border: "2px solid var(--border-color)" }} width={48} height={48} unoptimized />
             )}
             <div style={{ display: "flex", flexDirection: "column", gap: "2px", textAlign: "left" }}>
               <span style={{ fontWeight: 600, fontSize: "1.1rem" }}>{currentDisplayName}</span>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import FollowButton from "./FollowButton";
 
 interface RightSidebarProps {
@@ -34,10 +35,13 @@ export default function RightSidebar({ suggestions, followingIds, trends = [] }:
                 <div key={user.id} className="user-suggestion-item">
                   <div className="user-suggestion-info">
                     <Link href={`/profile/${user.username}`}>
-                      <img
+                      <Image
                         src={user.profile?.avatarUrl || ""}
                         alt={user.profile?.displayName || user.username}
                         className="avatar avatar-sm"
+                        width={36}
+                        height={36}
+                        unoptimized
                       />
                     </Link>
                     <div style={{ display: "flex", flexDirection: "column", gap: "2px", maxWidth: "120px" }}>

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Heart, MessageSquare, Trash2, Bookmark, X, Loader2, Share2 } from "lucide-react";
 import { toggleLikeAction, deletePostAction, toggleBookmarkAction, getPostLikesAction } from "@/app/actions";
@@ -167,10 +168,13 @@ export default function PostCard({ post, currentUserId }: PostCardProps) {
       style={{ cursor: "pointer" }}
     >
       <Link href={`/profile/${post.author.username}`} onClick={(e) => e.stopPropagation()}>
-        <img
+        <Image
           src={post.author.profile?.avatarUrl || ""}
           alt={post.author.profile?.displayName || post.author.username}
           className="avatar"
+          width={48}
+          height={48}
+          unoptimized
         />
       </Link>
       
@@ -211,20 +215,20 @@ export default function PostCard({ post, currentUserId }: PostCardProps) {
                 borderRadius: "var(--radius-md)",
                 overflow: "hidden",
                 border: "1px solid var(--border-color)",
-                maxWidth: "100%",
-                maxHeight: "350px",
+                width: "100%",
+                height: "280px",
+                position: "relative",
               }}
             >
-              <img
+              <Image
                 src={post.imageUrl}
                 alt="Attached"
+                fill
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                 style={{
-                  width: "100%",
-                  height: "auto",
-                  display: "block",
                   objectFit: "cover",
-                  maxHeight: "350px",
                 }}
+                unoptimized
               />
             </div>
           )}
@@ -459,11 +463,14 @@ export default function PostCard({ post, currentUserId }: PostCardProps) {
                   <div key={user.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
                       <Link href={`/profile/${user.username}`} onClick={() => setShowLikesModal(false)}>
-                        <img
+                        <Image
                           src={user.avatarUrl}
                           alt={user.displayName}
                           className="avatar avatar-sm"
                           style={{ border: "1px solid var(--border-color)" }}
+                          width={36}
+                          height={36}
+                          unoptimized
                         />
                       </Link>
                       <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, useRef } from "react";
+import Image from "next/image";
 import { createPostAction } from "@/app/actions";
 import { Send, Image as ImageIcon, X } from "lucide-react";
 
@@ -56,7 +57,7 @@ export default function CreatePost({ avatarUrl }: CreatePostProps) {
     <div className="create-post-card glass-card">
       <form onSubmit={handleSubmit} className="create-post-form">
         <div className="textarea-container">
-          <img src={avatarUrl} alt="My avatar" className="avatar" />
+          <Image src={avatarUrl} alt="My avatar" className="avatar" width={48} height={48} unoptimized />
           <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
             <textarea
               className="create-post-textarea"

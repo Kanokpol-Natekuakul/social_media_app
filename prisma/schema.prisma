@@ -42,6 +42,8 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 model Profile {
@@ -64,6 +66,7 @@ model Follow {
   followee   User     @relation("Followers", fields: [followeeId], references: [id], onDelete: Cascade)
 
   @@id([followerId, followeeId])
+  @@index([followeeId])
 }
 
 model Post {
@@ -78,6 +81,9 @@ model Post {
   hashtags      PostHashtag[]
   notifications Notification[]
   bookmarks     Bookmark[]
+
+  @@index([authorId])
+  @@index([createdAt])
 }
 
 model Comment {
@@ -92,6 +98,10 @@ model Comment {
   parentId  String?
   parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
   replies   Comment[] @relation("CommentReplies")
+
+  @@index([postId])
+  @@index([parentId])
+  @@index([authorId])
 }
 
 model Reaction {
@@ -104,6 +114,7 @@ model Reaction {
   createdAt DateTime @default(now())
 
   @@unique([postId, userId, type])
+  @@index([userId])
 }
 
 model Hashtag {
@@ -119,6 +130,7 @@ model PostHashtag {
   hashtag     Hashtag @relation(fields: [hashtagName], references: [name], onDelete: Cascade)
 
   @@id([postId, hashtagName])
+  @@index([hashtagName])
 }
 
 model Notification {
@@ -132,6 +144,10 @@ model Notification {
   post       Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
   read       Boolean  @default(false)
   createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([userId, read])
+  @@index([notifierId])
 }
 
 model Message {
@@ -144,6 +160,10 @@ model Message {
   imageUrl   String?
   read       Boolean  @default(false)
   createdAt  DateTime @default(now())
+
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([receiverId, read])
 }
 
 model Bookmark {

@@ -8,6 +8,7 @@ import FollowButton from "@/components/FollowButton";
 import EditProfileButton from "@/components/EditProfileButton";
 import { getTrendingHashtags } from "@/lib/trends";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowLeft, Calendar, FileText } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -150,10 +151,13 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
           ></div>
           <div className="profile-info-section">
             <div className="profile-avatar-row">
-              <img
+              <Image
                 src={user.profile?.avatarUrl || ""}
                 alt={user.profile?.displayName || user.username}
                 className="avatar avatar-lg profile-avatar"
+                width={80}
+                height={80}
+                unoptimized
               />
               {isMe ? (
                 <EditProfileButton

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { MessageSquare, CornerDownRight, Trash2 } from "lucide-react";
 import CreateComment from "./CreateComment";
 import { deleteCommentAction } from "@/app/actions";
@@ -91,10 +92,13 @@ export default function CommentCard({
         }}
       >
         <Link href={`/profile/${comment.author.username}`}>
-          <img
+          <Image
             src={comment.author.profile?.avatarUrl || ""}
             alt={comment.author.profile?.displayName || comment.author.username}
             className="avatar avatar-sm"
+            width={36}
+            height={36}
+            unoptimized
           />
         </Link>
         

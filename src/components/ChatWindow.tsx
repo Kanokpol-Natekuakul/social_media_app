@@ -170,6 +170,7 @@ export default function ChatWindow({ initialMessages, currentUserId, recipient }
             return (
               <div
                 key={msg.id}
+                className="chat-message-item"
                 style={{
                   display: "flex",
                   flexDirection: "column",

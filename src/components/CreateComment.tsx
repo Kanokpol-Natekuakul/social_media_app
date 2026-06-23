@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Image from "next/image";
 import { createCommentAction } from "@/app/actions";
 import { Send } from "lucide-react";
 
@@ -36,7 +37,7 @@ export default function CreateComment({ postId, avatarUrl, parentId, onSuccess, 
   return (
     <div className="glass-card" style={{ padding: "16px", marginTop: "8px" }}>
       <form onSubmit={handleSubmit} style={{ display: "flex", gap: "12px", alignItems: "center" }}>
-        <img src={avatarUrl} alt="Avatar" className="avatar avatar-sm" />
+        <Image src={avatarUrl} alt="Avatar" className="avatar avatar-sm" width={36} height={36} unoptimized />
         <input
           type="text"
           className="glass-input"
