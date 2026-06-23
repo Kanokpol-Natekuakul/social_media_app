@@ -4,6 +4,7 @@ import { redirect, notFound } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import PostCard from "@/components/PostCard";
 import CreateComment from "@/components/CreateComment";
+import CommentCard from "@/components/CommentCard";
 import RightSidebar from "@/components/RightSidebar";
 import { getTrendingHashtags } from "@/lib/trends";
 import Link from "next/link";
@@ -46,6 +47,11 @@ export default async function PostDetailPage({ params }: PostDetailPageProps) {
           },
         },
         orderBy: { createdAt: "asc" },
+      },
+      bookmarks: {
+        select: {
+          userId: true,
+        },
       },
       _count: {
         select: {
@@ -125,31 +131,29 @@ export default async function PostDetailPage({ params }: PostDetailPageProps) {
               <p>ยังไม่มีความคิดเห็น มาร่วมพูดคุยเป็นคนแรกกันเลย!</p>
             </div>
           ) : (
-            post.comments.map((comment) => (
-              <div key={comment.id} className="glass-card" style={{ padding: "16px", display: "flex", gap: "12px" }}>
-                <Link href={`/profile/${comment.author.username}`}>
-                  <img
-                    src={comment.author.profile?.avatarUrl || ""}
-                    alt={comment.author.profile?.displayName || comment.author.username}
-                    className="avatar avatar-sm"
-                  />
-                </Link>
-                <div style={{ display: "flex", flexDirection: "column", gap: "6px", flex: 1 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                      <Link href={`/profile/${comment.author.username}`} className="author-name" style={{ fontSize: "0.9rem" }}>
-                        {comment.author.profile?.displayName || comment.author.username}
-                      </Link>
-                      <span className="author-username" style={{ fontSize: "0.8rem" }}>@{comment.author.username}</span>
-                    </div>
-                    <span className="post-time" style={{ fontSize: "0.75rem" }}>{formatDate(comment.createdAt)}</span>
-                  </div>
-                  <div style={{ color: "var(--text-primary)", fontSize: "0.95rem", lineHeight: "1.4" }}>
-                    {comment.content}
-                  </div>
-                </div>
-              </div>
-            ))
+            (() => {
+              const rootComments = post.comments.filter(c => !c.parentId);
+              const repliesMap = new Map<string, typeof post.comments>();
+              post.comments.forEach(c => {
+                if (c.parentId) {
+                  const arr = repliesMap.get(c.parentId) || [];
+                  arr.push(c);
+                  repliesMap.set(c.parentId, arr);
+                }
+              });
+
+              return rootComments.map((comment) => (
+                <CommentCard
+                  key={comment.id}
+                  comment={comment}
+                  postId={post.id}
+                  currentUserId={currentUser.id}
+                  postAuthorId={post.authorId}
+                  currentUserAvatarUrl={currentUser.profile?.avatarUrl || ""}
+                  replies={repliesMap.get(comment.id) || []}
+                />
+              ));
+            })()
           )}
         </div>
       </main>

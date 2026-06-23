@@ -122,7 +122,7 @@ export default async function MessageDetailPage({ params }: MessageDetailPagePro
   };
 
   return (
-    <div className="layout-container" style={{ gridTemplateColumns: "260px 1fr" }}>
+    <div className="layout-container messages-layout">
       <Sidebar
         currentUsername={currentUser.username}
         currentDisplayName={currentUser.profile?.displayName}
@@ -132,18 +132,9 @@ export default async function MessageDetailPage({ params }: MessageDetailPagePro
         unreadMessagesCount={unreadDMsCount}
       />
 
-      <main style={{ display: "grid", gridTemplateColumns: "320px 1fr", gap: "20px", height: "calc(100vh - 48px)" }}>
+      <main className="messages-main thread-only">
         {/* Left Contacts Pane */}
-        <div
-          className="glass-card"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            overflow: "hidden",
-            height: "100%",
-            borderRadius: "var(--radius-md)",
-          }}
-        >
+        <div className="messages-contacts glass-card">
           <header style={{ padding: "20px", borderBottom: "1px solid var(--border-color)", display: "flex", alignItems: "center", gap: "10px", flexShrink: 0 }}>
             <Link href="/messages" style={{ color: "inherit", display: "inline-flex" }}>
               <ArrowLeft size={20} />
@@ -189,7 +180,7 @@ export default async function MessageDetailPage({ params }: MessageDetailPagePro
                         
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
                           <span style={{ fontSize: "0.8rem", color: isActive ? "var(--text-primary)" : "var(--text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flex: 1 }}>
-                            {chat.lastMessage ? chat.lastMessage.content : "เริ่มแชทเลย"}
+                            {chat.lastMessage ? (chat.lastMessage.content || "📷 ส่งรูปภาพ") : "เริ่มแชทเลย"}
                           </span>
                           {chat.unreadCount > 0 && !isActive && (
                             <span className="nav-link-badge" style={{ margin: 0, flexShrink: 0 }}>
@@ -207,7 +198,7 @@ export default async function MessageDetailPage({ params }: MessageDetailPagePro
         </div>
 
         {/* Right Chat Pane - Actual Thread Chat */}
-        <div style={{ height: "100%" }}>
+        <div className="messages-thread">
           <ChatWindow
             initialMessages={chatMessages}
             currentUserId={myId}

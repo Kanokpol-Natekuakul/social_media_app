@@ -3,8 +3,9 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Heart, MessageSquare, Trash2 } from "lucide-react";
-import { toggleLikeAction, deletePostAction } from "@/app/actions";
+import { Heart, MessageSquare, Trash2, Bookmark, X, Loader2, Share2 } from "lucide-react";
+import { toggleLikeAction, deletePostAction, toggleBookmarkAction, getPostLikesAction } from "@/app/actions";
+import FollowButton from "./FollowButton";
 
 interface PostCardProps {
   post: {
@@ -26,6 +27,7 @@ interface PostCardProps {
       comments: number;
     };
     reactions: { userId: string }[];
+    bookmarks?: { userId: string }[];
   };
   currentUserId?: string;
 }
@@ -55,9 +57,14 @@ const renderContentWithHashtags = (content: string) => {
 export default function PostCard({ post, currentUserId }: PostCardProps) {
   const [isPending, startTransition] = useTransition();
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
+  const [showLikesModal, setShowLikesModal] = useState(false);
+  const [likesUsers, setLikesUsers] = useState<any[]>([]);
+  const [loadingLikes, setLoadingLikes] = useState(false);
+  const [showToast, setShowToast] = useState(false);
   const router = useRouter();
 
   const isLiked = post.reactions.some((r) => r.userId === currentUserId);
+  const isBookmarked = post.bookmarks?.some((b) => b.userId === currentUserId);
   const isAuthor = currentUserId === post.authorId;
 
   const handleLike = (e: React.MouseEvent) => {
@@ -67,6 +74,48 @@ export default function PostCard({ post, currentUserId }: PostCardProps) {
 
     startTransition(async () => {
       await toggleLikeAction(post.id);
+    });
+  };
+
+  const handleShowLikes = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation(); // Prevent card navigation click
+    if (post._count.reactions === 0) return;
+
+    setShowLikesModal(true);
+    setLoadingLikes(true);
+    startTransition(async () => {
+      const res = await getPostLikesAction(post.id);
+      setLoadingLikes(false);
+      if (res?.success && res.users) {
+        setLikesUsers(res.users);
+      } else if (res?.error) {
+        alert(res.error);
+        setShowLikesModal(false);
+      }
+    });
+  };
+
+  const handleBookmark = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation(); // Prevent card navigation click
+    if (!currentUserId) return;
+
+    startTransition(async () => {
+      await toggleBookmarkAction(post.id);
+    });
+  };
+
+  const handleShare = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation(); // Prevent card navigation click
+    
+    const postUrl = `${window.location.origin}/post/${post.id}`;
+    navigator.clipboard.writeText(postUrl).then(() => {
+      setShowToast(true);
+      setTimeout(() => setShowToast(false), 2500);
+    }).catch(err => {
+      console.error("Failed to copy link:", err);
     });
   };
 
@@ -181,27 +230,77 @@ export default function PostCard({ post, currentUserId }: PostCardProps) {
           )}
         </div>
 
-        <div className="post-actions">
-          <button
-            onClick={handleLike}
-            disabled={isPending}
-            className={`action-btn like-btn ${isLiked ? "liked" : ""}`}
-            title="ถูกใจ"
-          >
-            <Heart size={18} />
-            <span>{post._count.reactions}</span>
-          </button>
-          
-          <Link
-            href={`/post/${post.id}`}
-            className="action-btn"
-            title="ความคิดเห็น"
-            style={{ textDecoration: "none" }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <MessageSquare size={18} />
-            <span>{post._count.comments}</span>
-          </Link>
+        <div className="post-actions" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", gap: "16px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "2px" }}>
+              <button
+                onClick={handleLike}
+                disabled={isPending}
+                className={`action-btn like-btn ${isLiked ? "liked" : ""}`}
+                title="ถูกใจ"
+                style={{ paddingRight: "4px" }}
+              >
+                <Heart size={18} />
+              </button>
+              <button
+                onClick={handleShowLikes}
+                disabled={isPending}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  color: isLiked ? "#ec4899" : "var(--text-muted)",
+                  cursor: post._count.reactions > 0 ? "pointer" : "default",
+                  fontSize: "0.9rem",
+                  padding: "4px 8px 4px 0",
+                  fontWeight: 600,
+                  transition: "var(--transition-smooth)",
+                  display: "flex",
+                  alignItems: "center",
+                }}
+                title={post._count.reactions > 0 ? "ดูคนถูกใจ" : "ยังไม่มีคนถูกใจ"}
+                onMouseOver={(e) => {
+                  if (post._count.reactions > 0) e.currentTarget.style.textDecoration = "underline";
+                }}
+                onMouseOut={(e) => {
+                  e.currentTarget.style.textDecoration = "none";
+                }}
+              >
+                {post._count.reactions}
+              </button>
+            </div>
+            
+            <Link
+              href={`/post/${post.id}`}
+              className="action-btn"
+              title="ความคิดเห็น"
+              style={{ textDecoration: "none" }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <MessageSquare size={18} />
+              <span>{post._count.comments}</span>
+            </Link>
+          </div>
+
+          <div style={{ display: "flex", gap: "8px" }}>
+            <button
+              onClick={handleShare}
+              className="action-btn"
+              title="แชร์ลิงก์โพสต์"
+              style={{ padding: "4px" }}
+            >
+              <Share2 size={18} />
+            </button>
+            
+            <button
+              onClick={handleBookmark}
+              disabled={isPending}
+              className={`action-btn bookmark-btn ${isBookmarked ? "bookmarked" : ""}`}
+              title={isBookmarked ? "เลิกบันทึก" : "บันทึกโพสต์"}
+              style={{ padding: "4px" }}
+            >
+              <Bookmark size={18} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -287,6 +386,146 @@ export default function PostCard({ post, currentUserId }: PostCardProps) {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Likes List Modal */}
+      {showLikesModal && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            width: "100vw",
+            height: "100vh",
+            backgroundColor: "rgba(5, 4, 10, 0.8)",
+            backdropFilter: "blur(8px)",
+            WebkitBackdropFilter: "blur(8px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 2000,
+            padding: "16px",
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            setShowLikesModal(false);
+          }}
+        >
+          <div
+            className="glass-card"
+            style={{
+              width: "100%",
+              maxWidth: "420px",
+              maxHeight: "80vh",
+              padding: "24px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "16px",
+              boxShadow: "0 20px 50px rgba(0, 0, 0, 0.6)",
+              border: "1px solid var(--border-color)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-color)", paddingBottom: "12px" }}>
+              <h3 style={{ fontSize: "1.1rem", fontWeight: 700, margin: 0, color: "var(--text-primary)" }}>ผู้ที่ถูกใจโพสต์นี้</h3>
+              <button
+                onClick={() => setShowLikesModal(false)}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  color: "var(--text-muted)",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center"
+                }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* List */}
+            <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: "14px", paddingRight: "4px" }}>
+              {loadingLikes ? (
+                <div style={{ display: "flex", justifyContent: "center", padding: "40px 0" }}>
+                  <Loader2 className="spinner" size={24} style={{ color: "var(--accent-color)" }} />
+                </div>
+              ) : likesUsers.length === 0 ? (
+                <p style={{ textAlign: "center", color: "var(--text-muted)", fontSize: "0.9rem", padding: "20px 0" }}>ยังไม่มีผู้ถูกใจโพสต์นี้</p>
+              ) : (
+                likesUsers.map((user) => (
+                  <div key={user.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
+                      <Link href={`/profile/${user.username}`} onClick={() => setShowLikesModal(false)}>
+                        <img
+                          src={user.avatarUrl}
+                          alt={user.displayName}
+                          className="avatar avatar-sm"
+                          style={{ border: "1px solid var(--border-color)" }}
+                        />
+                      </Link>
+                      <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                        <Link
+                          href={`/profile/${user.username}`}
+                          onClick={() => setShowLikesModal(false)}
+                          className="author-name"
+                          style={{ fontSize: "0.9rem", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", textDecoration: "none" }}
+                        >
+                          {user.displayName}
+                        </Link>
+                        <span style={{ fontSize: "0.75rem", color: "var(--text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                          @{user.username}
+                        </span>
+                      </div>
+                    </div>
+
+                    {!user.isSelf && (
+                      <FollowButton userId={user.id} isFollowing={user.isFollowing} />
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Toast Notification */}
+      {showToast && (
+        <div
+          style={{
+            position: "fixed",
+            bottom: "24px",
+            right: "24px",
+            background: "var(--accent-gradient)",
+            border: "1px solid rgba(255,255,255,0.15)",
+            boxShadow: "0 8px 32px rgba(124, 58, 237, 0.4), 0 0 15px var(--accent-color)",
+            padding: "12px 24px",
+            borderRadius: "50px",
+            color: "#ffffff",
+            fontSize: "0.9rem",
+            fontWeight: 600,
+            zIndex: 3000,
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            animation: "slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards",
+          }}
+        >
+          <style>{`
+            @keyframes slideIn {
+              from {
+                transform: translateY(100px) scale(0.9);
+                opacity: 0;
+              }
+              to {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+              }
+            }
+          `}</style>
+          <span>🛸 คัดลอกพิกัดลิงก์โพสต์เรียบร้อย!</span>
         </div>
       )}
     </div>

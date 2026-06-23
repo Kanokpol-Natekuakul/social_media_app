@@ -50,6 +50,11 @@ export default async function HashtagPage({ params }: HashtagPageProps) {
           userId: true,
         },
       },
+      bookmarks: {
+        select: {
+          userId: true,
+        },
+      },
       _count: {
         select: {
           reactions: true,

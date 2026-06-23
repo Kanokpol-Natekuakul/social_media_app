@@ -99,7 +99,7 @@ export default async function MessagesPage() {
   };
 
   return (
-    <div className="layout-container" style={{ gridTemplateColumns: "260px 1fr" }}>
+    <div className="layout-container messages-layout">
       <Sidebar
         currentUsername={currentUser.username}
         currentDisplayName={currentUser.profile?.displayName}
@@ -109,18 +109,9 @@ export default async function MessagesPage() {
         unreadMessagesCount={unreadDMsCount}
       />
 
-      <main style={{ display: "grid", gridTemplateColumns: "320px 1fr", gap: "20px", height: "calc(100vh - 48px)" }}>
+      <main className="messages-main contacts-only">
         {/* Left Contacts Pane */}
-        <div
-          className="glass-card"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            overflow: "hidden",
-            height: "100%",
-            borderRadius: "var(--radius-md)",
-          }}
-        >
+        <div className="messages-contacts glass-card">
           <header style={{ padding: "20px", borderBottom: "1px solid var(--border-color)", flexShrink: 0 }}>
             <h2 style={{ fontSize: "1.2rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "8px" }}>
               <MessageSquare size={20} style={{ color: "var(--accent-color)" }} />
@@ -161,7 +152,7 @@ export default async function MessagesPage() {
                       
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
                         <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flex: 1 }}>
-                          {chat.lastMessage ? chat.lastMessage.content : "เริ่มแชทเลย"}
+                          {chat.lastMessage ? (chat.lastMessage.content || "📷 ส่งรูปภาพ") : "เริ่มแชทเลย"}
                         </span>
                         {chat.unreadCount > 0 && (
                           <span className="nav-link-badge" style={{ margin: 0, flexShrink: 0 }}>
@@ -178,19 +169,7 @@ export default async function MessagesPage() {
         </div>
 
         {/* Right Chat Pane - Empty State / SUGGESTIONS */}
-        <div
-          className="glass-card"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "40px",
-            height: "100%",
-            borderRadius: "var(--radius-md)",
-            textAlign: "center"
-          }}
-        >
+        <div className="messages-thread glass-card messages-empty-pane">
           <div style={{ display: "inline-flex", padding: "20px", borderRadius: "50%", background: "rgba(255, 255, 255, 0.03)", marginBottom: "20px" }}>
             <Send size={40} style={{ color: "var(--text-muted)" }} />
           </div>

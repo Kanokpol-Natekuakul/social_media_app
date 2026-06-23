@@ -12,7 +12,7 @@ import { Search, User, FileText } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 interface SearchPageProps {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; tab?: string }>;
 }
 
 export default async function SearchPage({ searchParams }: SearchPageProps) {
@@ -21,8 +21,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     redirect("/login");
   }
 
-  const { q } = await searchParams;
+  const { q, tab: rawTab } = await searchParams;
   const query = q?.trim() || "";
+  const tab = rawTab || "all";
 
   // 1. Search database if query is present
   let users: any[] = [];
@@ -167,89 +168,135 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
             {/* Summary text */}
-            <p style={{ fontSize: "0.95rem", color: "var(--text-secondary)", padding: "0 8px" }}>
-              ผลการค้นหาสำหรับ <strong style={{ color: "var(--text-primary)" }}>“{query}”</strong>
-            </p>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", padding: "0 8px" }}>
+              <p style={{ fontSize: "0.95rem", color: "var(--text-secondary)" }}>
+                ผลการค้นหาสำหรับ <strong style={{ color: "var(--text-primary)" }}>“{query}”</strong>
+              </p>
+            </div>
+
+            {/* Premium Tabs */}
+            <div
+              style={{
+                display: "flex",
+                gap: "8px",
+                padding: "6px",
+                background: "rgba(255, 255, 255, 0.02)",
+                border: "1px solid var(--border-color)",
+                borderRadius: "var(--radius-md)",
+                margin: "0 8px",
+              }}
+            >
+              {[
+                { id: "all", label: "ทั้งหมด" },
+                { id: "users", label: `ผู้ใช้ (${users.length})` },
+                { id: "posts", label: `โพสต์ (${posts.length})` },
+              ].map((t) => {
+                const isActive = tab === t.id;
+                return (
+                  <Link
+                    key={t.id}
+                    href={`/search?q=${encodeURIComponent(query)}&tab=${t.id}`}
+                    style={{
+                      padding: "8px 16px",
+                      borderRadius: "var(--radius-sm)",
+                      textDecoration: "none",
+                      fontSize: "0.9rem",
+                      fontWeight: 600,
+                      transition: "var(--transition-smooth)",
+                      background: isActive ? "var(--accent-gradient)" : "transparent",
+                      color: isActive ? "#ffffff" : "var(--text-muted)",
+                      boxShadow: isActive ? "0 4px 15px rgba(124, 58, 237, 0.25)" : "none",
+                    }}
+                  >
+                    {t.label}
+                  </Link>
+                );
+              })}
+            </div>
 
             {/* Users section */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-              <h3 style={{ fontSize: "1.05rem", fontWeight: 600, padding: "0 8px", display: "flex", alignItems: "center", gap: "8px" }}>
-                <User size={18} style={{ color: "var(--accent-color)" }} />
-                <span>ผู้ใช้ ({users.length})</span>
-              </h3>
-              
-              {users.length === 0 ? (
-                <div className="glass-card" style={{ padding: "20px", textAlign: "center", color: "var(--text-muted)", fontSize: "0.95rem" }}>
-                  ไม่พบผู้ใช้ที่ตรงกับเงื่อนไข
-                </div>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                  {users.map((user) => (
-                    <div
-                      key={user.id}
-                      className="glass-card"
-                      style={{
-                        padding: "16px 20px",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: "16px",
-                      }}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", gap: "14px", minWidth: 0 }}>
-                        <Link href={`/profile/${user.username}`} style={{ flexShrink: 0 }}>
-                          <img
-                            src={user.profile?.avatarUrl || ""}
-                            alt={user.profile?.displayName || user.username}
-                            className="avatar avatar-md"
-                            style={{ border: "1px solid var(--border-color)" }}
-                          />
-                        </Link>
-                        <div style={{ display: "flex", flexDirection: "column", gap: "2px", minWidth: 0 }}>
-                          <Link
-                            href={`/profile/${user.username}`}
-                            className="author-name"
-                            style={{ fontSize: "1rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
-                          >
-                            {user.profile?.displayName || user.username}
+            {(tab === "all" || tab === "users") && (
+              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                <h3 style={{ fontSize: "1.05rem", fontWeight: 600, padding: "0 8px", display: "flex", alignItems: "center", gap: "8px" }}>
+                  <User size={18} style={{ color: "var(--accent-color)" }} />
+                  <span>ผู้ใช้ ({users.length})</span>
+                </h3>
+                
+                {users.length === 0 ? (
+                  <div className="glass-card" style={{ padding: "20px", textAlign: "center", color: "var(--text-muted)", fontSize: "0.95rem" }}>
+                    ไม่พบผู้ใช้ที่ตรงกับเงื่อนไข
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    {users.map((user) => (
+                      <div
+                        key={user.id}
+                        className="glass-card"
+                        style={{
+                          padding: "16px 20px",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: "16px",
+                        }}
+                      >
+                        <div style={{ display: "flex", alignItems: "center", gap: "14px", minWidth: 0 }}>
+                          <Link href={`/profile/${user.username}`} style={{ flexShrink: 0 }}>
+                            <img
+                              src={user.profile?.avatarUrl || ""}
+                              alt={user.profile?.displayName || user.username}
+                              className="avatar avatar-md"
+                              style={{ border: "1px solid var(--border-color)" }}
+                            />
                           </Link>
-                          <span style={{ fontSize: "0.85rem", color: "var(--text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                            @{user.username}
-                          </span>
-                          <span style={{ fontSize: "0.8rem", color: "var(--text-secondary)", marginTop: "4px" }}>
-                            {user._count.followers} ผู้ติดตาม
-                          </span>
+                          <div style={{ display: "flex", flexDirection: "column", gap: "2px", minWidth: 0 }}>
+                            <Link
+                              href={`/profile/${user.username}`}
+                              className="author-name"
+                              style={{ fontSize: "1rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+                            >
+                              {user.profile?.displayName || user.username}
+                            </Link>
+                            <span style={{ fontSize: "0.85rem", color: "var(--text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                              @{user.username}
+                            </span>
+                            <span style={{ fontSize: "0.8rem", color: "var(--text-secondary)", marginTop: "4px" }}>
+                              {user._count.followers} ผู้ติดตาม
+                            </span>
+                          </div>
                         </div>
+                        
+                        {user.id !== currentUser.id && (
+                          <FollowButton userId={user.id} isFollowing={followedIds.includes(user.id)} />
+                        )}
                       </div>
-                      
-                      {user.id !== currentUser.id && (
-                        <FollowButton userId={user.id} isFollowing={followedIds.includes(user.id)} />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Posts section */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-              <h3 style={{ fontSize: "1.05rem", fontWeight: 600, padding: "0 8px", display: "flex", alignItems: "center", gap: "8px" }}>
-                <FileText size={18} style={{ color: "var(--accent-color)" }} />
-                <span>โพสต์ ({posts.length})</span>
-              </h3>
+            {(tab === "all" || tab === "posts") && (
+              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                <h3 style={{ fontSize: "1.05rem", fontWeight: 600, padding: "0 8px", display: "flex", alignItems: "center", gap: "8px" }}>
+                  <FileText size={18} style={{ color: "var(--accent-color)" }} />
+                  <span>โพสต์ ({posts.length})</span>
+                </h3>
 
-              {posts.length === 0 ? (
-                <div className="glass-card" style={{ padding: "35px 20px", textAlign: "center", color: "var(--text-muted)", fontSize: "0.95rem" }}>
-                  ไม่พบโพสต์ที่ตรงกับคำค้นหา
-                </div>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                  {posts.map((post) => (
-                    <PostCard key={post.id} post={post} currentUserId={currentUser.id} />
-                  ))}
-                </div>
-              )}
-            </div>
+                {posts.length === 0 ? (
+                  <div className="glass-card" style={{ padding: "35px 20px", textAlign: "center", color: "var(--text-muted)", fontSize: "0.95rem" }}>
+                    ไม่พบโพสต์ที่ตรงกับคำค้นหา
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                    {posts.map((post) => (
+                      <PostCard key={post.id} post={post} currentUserId={currentUser.id} />
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </main>

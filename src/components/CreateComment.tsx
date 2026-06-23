@@ -7,9 +7,12 @@ import { Send } from "lucide-react";
 interface CreateCommentProps {
   postId: string;
   avatarUrl: string;
+  parentId?: string;
+  onSuccess?: () => void;
+  placeholder?: string;
 }
 
-export default function CreateComment({ postId, avatarUrl }: CreateCommentProps) {
+export default function CreateComment({ postId, avatarUrl, parentId, onSuccess, placeholder }: CreateCommentProps) {
   const [content, setContent] = useState("");
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -20,11 +23,12 @@ export default function CreateComment({ postId, avatarUrl }: CreateCommentProps)
 
     setError(null);
     startTransition(async () => {
-      const res = await createCommentAction(postId, content);
+      const res = await createCommentAction(postId, content, parentId);
       if (res?.error) {
         setError(res.error);
       } else {
         setContent("");
+        if (onSuccess) onSuccess();
       }
     });
   };
@@ -36,7 +40,7 @@ export default function CreateComment({ postId, avatarUrl }: CreateCommentProps)
         <input
           type="text"
           className="glass-input"
-          placeholder="เขียนความเห็นของคุณ..."
+          placeholder={placeholder || "เขียนความเห็นของคุณ..."}
           value={content}
           onChange={(e) => setContent(e.target.value)}
           disabled={isPending}

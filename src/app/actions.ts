@@ -261,7 +261,7 @@ export async function toggleLikeAction(postId: string) {
   }
 }
 
-export async function createCommentAction(postId: string, content: string) {
+export async function createCommentAction(postId: string, content: string, parentId?: string) {
   const currentUser = await getCurrentUser();
   if (!currentUser) {
     return { error: "ไม่ได้เข้าสู่ระบบ" };
@@ -282,16 +282,32 @@ export async function createCommentAction(postId: string, content: string) {
       return { error: "ไม่พบโพสต์" };
     }
 
-    await db.comment.create({
+    const comment = await db.comment.create({
       data: {
         content: cleanContent,
         postId,
         authorId: currentUser.id,
+        parentId: parentId || null,
       },
     });
 
     // Create notification
-    if (post.authorId !== currentUser.id) {
+    if (parentId) {
+      const parentComment = await db.comment.findUnique({
+        where: { id: parentId },
+        select: { authorId: true },
+      });
+      if (parentComment && parentComment.authorId !== currentUser.id) {
+        await db.notification.create({
+          data: {
+            userId: parentComment.authorId,
+            notifierId: currentUser.id,
+            type: "COMMENT",
+            postId,
+          },
+        });
+      }
+    } else if (post.authorId !== currentUser.id) {
       await db.notification.create({
         data: {
           userId: post.authorId,
@@ -471,19 +487,24 @@ export async function clearNotificationsAction() {
   }
 }
 
-export async function sendMessageAction(receiverId: string, content: string) {
+export async function sendMessageAction(receiverId: string, content: string, imageUrl?: string) {
   const currentUser = await getCurrentUser();
   if (!currentUser) return { error: "ไม่ได้เข้าสู่ระบบ" };
 
   const cleanContent = content.trim();
-  if (!cleanContent) return { error: "ข้อความห้ามว่าง" };
+  const cleanImageUrl = imageUrl?.trim();
+
+  if (!cleanContent && !cleanImageUrl) {
+    return { error: "กรุณากรอกข้อความหรือแนบรูปภาพ" };
+  }
 
   try {
     await db.message.create({
       data: {
         senderId: currentUser.id,
         receiverId,
-        content: cleanContent,
+        content: cleanContent || "",
+        imageUrl: cleanImageUrl || null,
       },
     });
     revalidatePath(`/messages/${receiverId}`);
@@ -510,5 +531,237 @@ export async function markMessagesAsReadAction(senderId: string) {
     console.error(err);
   }
 }
+
+export async function toggleBookmarkAction(postId: string) {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "ไม่ได้เข้าสู่ระบบ" };
+  }
+
+  try {
+    const post = await db.post.findUnique({
+      where: { id: postId },
+      select: { id: true },
+    });
+
+    if (!post) {
+      return { error: "ไม่พบโพสต์" };
+    }
+
+    const existingBookmark = await db.bookmark.findUnique({
+      where: {
+        userId_postId: {
+          userId: currentUser.id,
+          postId,
+        },
+      },
+    });
+
+    if (existingBookmark) {
+      await db.bookmark.delete({
+        where: {
+          userId_postId: {
+            userId: currentUser.id,
+            postId,
+          },
+        },
+      });
+    } else {
+      await db.bookmark.create({
+        data: {
+          userId: currentUser.id,
+          postId,
+        },
+      });
+    }
+
+    revalidatePath("/");
+    revalidatePath("/bookmarks");
+    revalidatePath(`/post/${postId}`);
+    const authorUser = await db.post.findUnique({
+      where: { id: postId },
+      select: { author: { select: { username: true } } },
+    });
+    if (authorUser?.author?.username) {
+      revalidatePath(`/profile/${authorUser.author.username}`);
+    }
+    return { success: true, bookmarked: !existingBookmark };
+  } catch (err) {
+    console.error(err);
+    return { error: "ไม่สามารถบันทึกโพสต์ได้" };
+  }
+}
+
+export async function getPostLikesAction(postId: string) {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "ไม่ได้เข้าสู่ระบบ" };
+  }
+
+  try {
+    const reactions = await db.reaction.findMany({
+      where: {
+        postId,
+        type: "LIKE",
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            profile: {
+              select: {
+                displayName: true,
+                avatarUrl: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+    const following = await db.follow.findMany({
+      where: { followerId: currentUser.id },
+      select: { followeeId: true },
+    });
+    const followedIds = following.map((f) => f.followeeId);
+
+    const users = reactions.map((r) => ({
+      id: r.user.id,
+      username: r.user.username,
+      displayName: r.user.profile?.displayName || r.user.username,
+      avatarUrl: r.user.profile?.avatarUrl || "",
+      isFollowing: followedIds.includes(r.user.id),
+      isSelf: r.user.id === currentUser.id,
+    }));
+
+    return { success: true, users };
+  } catch (err) {
+    console.error(err);
+    return { error: "ไม่สามารถดึงข้อมูลผู้ถูกใจได้" };
+  }
+}
+
+export async function deleteCommentAction(commentId: string) {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "ไม่ได้เข้าสู่ระบบ" };
+  }
+
+  try {
+    const comment = await db.comment.findUnique({
+      where: { id: commentId },
+      include: {
+        post: {
+          select: {
+            authorId: true,
+            id: true,
+          },
+        },
+      },
+    });
+
+    if (!comment) {
+      return { error: "ไม่พบความคิดเห็นที่ต้องการลบ" };
+    }
+
+    const isCommentAuthor = comment.authorId === currentUser.id;
+    const isPostAuthor = comment.post.authorId === currentUser.id;
+
+    if (!isCommentAuthor && !isPostAuthor) {
+      return { error: "คุณไม่มีสิทธิ์ลบความคิดเห็นนี้" };
+    }
+
+    await db.comment.delete({
+      where: { id: commentId },
+    });
+
+    revalidatePath(`/post/${comment.post.id}`);
+    revalidatePath("/");
+    return { success: true };
+  } catch (err) {
+    console.error(err);
+    return { error: "เกิดข้อผิดพลาดในการลบความคิดเห็น" };
+  }
+}
+
+export async function changePasswordAction(prevState: any, formData: FormData) {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "ไม่ได้เข้าสู่ระบบ" };
+  }
+
+  const oldPassword = formData.get("oldPassword")?.toString();
+  const newPassword = formData.get("newPassword")?.toString();
+  const confirmPassword = formData.get("confirmPassword")?.toString();
+
+  if (!oldPassword || !newPassword || !confirmPassword) {
+    return { error: "กรุณากรอกข้อมูลให้ครบถ้วน" };
+  }
+
+  if (newPassword.length < 6) {
+    return { error: "รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 6 ตัวอักษร" };
+  }
+
+  if (newPassword !== confirmPassword) {
+    return { error: "รหัสผ่านใหม่และการยืนยันรหัสผ่านไม่ตรงกัน" };
+  }
+
+  try {
+    const user = await db.user.findUnique({
+      where: { id: currentUser.id },
+    });
+
+    if (!user) {
+      return { error: "ไม่พบข้อมูลผู้ใช้งาน" };
+    }
+
+    const isOldValid = verifyPassword(oldPassword, user.passwordHash);
+    if (!isOldValid) {
+      return { error: "รหัสผ่านเดิมไม่ถูกต้อง" };
+    }
+
+    const newPasswordHash = hashPassword(newPassword);
+    await db.user.update({
+      where: { id: currentUser.id },
+      data: {
+        passwordHash: newPasswordHash,
+      },
+    });
+
+    return { success: "เปลี่ยนรหัสผ่านเรียบร้อยแล้ว" };
+  } catch (err) {
+    console.error(err);
+    return { error: "เกิดข้อผิดพลาดของระบบ กรุณาลองใหม่อีกครั้ง" };
+  }
+}
+
+export async function deleteAccountAction() {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "ไม่ได้เข้าสู่ระบบ" };
+  }
+
+  try {
+    // Delete user from db (which cascades to profile, posts, sessions, etc.)
+    await db.user.delete({
+      where: { id: currentUser.id },
+    });
+
+    // Destroy session cookie
+    await destroySession();
+    return { success: true };
+  } catch (err) {
+    console.error(err);
+    return { error: "ไม่สามารถลบบัญชีของคุณได้ในขณะนี้" };
+  }
+}
+
+
+
+
 
 

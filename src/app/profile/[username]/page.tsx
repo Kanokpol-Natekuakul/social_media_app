@@ -68,6 +68,11 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
           userId: true,
         },
       },
+      bookmarks: {
+        select: {
+          userId: true,
+        },
+      },
       _count: {
         select: {
           reactions: true,

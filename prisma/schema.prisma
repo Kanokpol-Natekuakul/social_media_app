@@ -31,6 +31,9 @@ model User {
   // Messages
   messagesSent     Message[] @relation("SentMessages")
   messagesReceived Message[] @relation("ReceivedMessages")
+
+  // Bookmarks
+  bookmarks        Bookmark[]
 }
 
 model Session {
@@ -74,6 +77,7 @@ model Post {
   reactions     Reaction[]
   hashtags      PostHashtag[]
   notifications Notification[]
+  bookmarks     Bookmark[]
 }
 
 model Comment {
@@ -84,6 +88,10 @@ model Comment {
   author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
   content   String
   createdAt DateTime @default(now())
+
+  parentId  String?
+  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentReplies")
 }
 
 model Reaction {
@@ -133,8 +141,21 @@ model Message {
   receiverId String
   receiver   User     @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
   content    String
+  imageUrl   String?
   read       Boolean  @default(false)
   createdAt  DateTime @default(now())
+}
+
+model Bookmark {
+  id        String   @id @default(uuid())
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
 }
 
 

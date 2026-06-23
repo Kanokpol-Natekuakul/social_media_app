@@ -35,6 +35,11 @@ export default async function ExplorePage() {
           userId: true,
         },
       },
+      bookmarks: {
+        select: {
+          userId: true,
+        },
+      },
       _count: {
         select: {
           reactions: true,

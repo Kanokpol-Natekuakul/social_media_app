@@ -138,9 +138,41 @@ export default function CreatePost({ avatarUrl }: CreatePostProps) {
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-            <span className={`char-counter ${isWarning ? "warning" : ""}`} style={{ color: isOverLimit ? "var(--danger-color)" : "" }}>
-              {content.length}/280
-            </span>
+            {content.length > 0 && (
+              <div style={{ position: "relative", width: "24px", height: "24px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <svg width="24" height="24" style={{ transform: "rotate(-90deg)" }}>
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="8"
+                    fill="none"
+                    stroke="rgba(255, 255, 255, 0.08)"
+                    strokeWidth="2"
+                  />
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="8"
+                    fill="none"
+                    stroke={isOverLimit ? "var(--danger-color)" : isWarning ? "#f59e0b" : "var(--accent-color)"}
+                    strokeWidth="2"
+                    strokeDasharray={50.26}
+                    strokeDashoffset={50.26 - (Math.min(content.length, 280) / 280) * 50.26}
+                    style={{ transition: "stroke-dashoffset 0.1s ease" }}
+                  />
+                </svg>
+                {isWarning && (
+                  <span style={{
+                    position: "absolute",
+                    fontSize: "0.65rem",
+                    color: isOverLimit ? "var(--danger-color)" : "var(--text-muted)",
+                    fontWeight: 700
+                  }}>
+                    {Math.max(0, 280 - content.length)}
+                  </span>
+                )}
+              </div>
+            )}
             <button
               type="submit"
               className="btn-primary"

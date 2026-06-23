@@ -189,36 +189,8 @@ export default function EditProfileModal({
   };
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        width: "100vw",
-        height: "100vh",
-        backgroundColor: "rgba(5, 4, 10, 0.85)",
-        backdropFilter: "blur(12px)",
-        WebkitBackdropFilter: "blur(12px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 1000,
-        padding: "16px",
-      }}
-    >
-      <div
-        className="glass-card"
-        style={{
-          width: "100%",
-          maxWidth: "480px",
-          padding: "28px",
-          display: "flex",
-          flexDirection: "column",
-          gap: "20px",
-          boxShadow: "0 20px 50px rgba(0,0,0,0.6)",
-          border: "1px solid rgba(255, 255, 255, 0.1)",
-        }}
-      >
+    <div className="modal-overlay">
+      <div className="modal-card glass-card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <h2 style={{ fontSize: "1.3rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "8px" }}>
             <Sparkles size={18} style={{ color: "var(--accent-color)" }} />

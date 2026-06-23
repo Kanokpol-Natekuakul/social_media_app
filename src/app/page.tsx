@@ -2,8 +2,7 @@ import { getCurrentUser, getUnreadNotificationsCount, getUnreadMessagesCount } f
 import { db } from "@/lib/db";
 import { redirect } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
-import CreatePost from "@/components/CreatePost";
-import PostCard from "@/components/PostCard";
+import HomeFeed from "@/components/HomeFeed";
 import RightSidebar from "@/components/RightSidebar";
 import { getTrendingHashtags } from "@/lib/trends";
 
@@ -25,9 +24,8 @@ export default async function HomePage() {
   const followedIds = following.map((f) => f.followeeId);
   const feedUserIds = [currentUser.id, ...followedIds];
 
-  // Get feed posts
-  const posts = await db.post.findMany({
-    where: { authorId: { in: feedUserIds } },
+  // Get all posts in the system for "For You" feed
+  const forYouPosts = await db.post.findMany({
     include: {
       author: {
         include: {
@@ -35,6 +33,11 @@ export default async function HomePage() {
         },
       },
       reactions: {
+        select: {
+          userId: true,
+        },
+      },
+      bookmarks: {
         select: {
           userId: true,
         },
@@ -48,6 +51,9 @@ export default async function HomePage() {
     },
     orderBy: { createdAt: "desc" },
   });
+
+  // Filter in memory for "Following" feed
+  const followingPosts = forYouPosts.filter((post) => feedUserIds.includes(post.authorId));
 
   // Get suggestions (users not followed yet and not current user)
   const suggestions = await db.user.findMany({
@@ -83,20 +89,12 @@ export default async function HomePage() {
           <h2>หน้าแรก</h2>
         </header>
 
-        <CreatePost avatarUrl={currentUser.profile?.avatarUrl || ""} />
-
-        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-          {posts.length === 0 ? (
-            <div className="glass-card" style={{ padding: "40px", textAlign: "center", color: "var(--text-muted)" }}>
-              <p style={{ fontSize: "1.1rem", marginBottom: "8px" }}>จักรวาลของคุณยังคงเงียบสงบ</p>
-              <p style={{ fontSize: "0.9rem" }}>ลองติดตามผู้ใช้อื่น หรือสร้างโพสต์แรกของคุณเลย!</p>
-            </div>
-          ) : (
-            posts.map((post) => (
-              <PostCard key={post.id} post={post} currentUserId={currentUser.id} />
-            ))
-          )}
-        </div>
+        <HomeFeed
+          forYouPosts={forYouPosts}
+          followingPosts={followingPosts}
+          currentUserId={currentUser.id}
+          avatarUrl={currentUser.profile?.avatarUrl || ""}
+        />
       </main>
 
       <RightSidebar suggestions={suggestions} followingIds={followedIds} trends={trends} />
